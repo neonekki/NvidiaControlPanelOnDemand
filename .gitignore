@@ -1,0 +1,4 @@
+*.log
+*.ico
+icon-candidates/
+original-services.json
