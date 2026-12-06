@@ -71,4 +71,4 @@ The `.bat` is a batch/PowerShell polyglot: the batch part handles elevation and 
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+GPLv3 - see [LICENSE](LICENSE).
