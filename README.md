@@ -1,4 +1,4 @@
-# NVIDIA Control Panel On-Demand
+# NvidiaControlPanelOnDemand
 
 A desktop right-click entry for the NVIDIA Control Panel that only runs NVIDIA's services while you are actually using the panel.
 
