@@ -68,6 +68,10 @@ if ($existing) {
 # ---------- Install ----------
 $pkg = Get-AppxPackage -Name 'NVIDIACorp.NVIDIAControlPanel' | Select-Object -First 1
 if (-not $pkg) { Write-Host 'NVIDIA Control Panel (Store app) not found. Install it from the Microsoft Store first.'; return }
+# Tasks only touch services that exist, so no step fails (run the .bat again after installing e.g. the NVIDIA App)
+$all  = @(Get-Service $all -ErrorAction SilentlyContinue).Name
+$svcs = $svcs | Where-Object { $_ -in $all }
+if ('NVDisplay.ContainerLocalSystem' -notin $all) { Write-Host 'NVDisplay.ContainerLocalSystem service not found. Install the NVIDIA driver first.'; return }
 
 New-Item $dir -ItemType Directory -Force | Out-Null
 Remove-Item "$dir\icon-candidates" -Recurse -Force -ErrorAction SilentlyContinue   # left by older versions
@@ -89,8 +93,12 @@ if ((Get-Item $log).Length -gt 64kb) { Remove-Item $log }
 try { $lock = [IO.File]::Open("$PSScriptRoot\launch.lock", 'OpenOrCreate', 'ReadWrite', 'None') } catch { exit }
 try {
     if (-not (Get-Process nvcplui)) {
-        schtasks.exe /run /tn NvcplOnDemand_On | Out-Null
         $svc = Get-Service NVDisplay.ContainerLocalSystem
+        # Quick reopen: let the previous Off task and the service stop finish, or the start below fails
+        $ts = New-Object -ComObject Schedule.Service; $ts.Connect()
+        for ($i = 0; $i -lt 40 -and $ts.GetFolder('\').GetTask('NvcplOnDemand_Off').State -eq 4; $i++) { Start-Sleep -Milliseconds 250 }   # 4 = running
+        if ($svc.Status -eq 'StopPending') { try { $svc.WaitForStatus('Stopped', '00:00:15') } catch {} }
+        schtasks.exe /run /tn NvcplOnDemand_On | Out-Null
         try { $svc.WaitForStatus('Running', '00:00:20') } catch {}
         Write-Log "display container: $($svc.Status)"
         Start-Process 'shell:AppsFolder\__AUMID__'
