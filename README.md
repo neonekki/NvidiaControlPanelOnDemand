@@ -17,12 +17,12 @@ The catch: with those services disabled the Control Panel will not launch, and N
 ## What it does
 
 - Adds **NVIDIA Control Panel** to the desktop / folder background right-click menu, under your existing **Resolution** entry when one is present.
-- Starts the NVIDIA services on demand (from a hidden elevated scheduled task, so no UAC prompt when you click).
+- Starts the NVIDIA services on demand (from a hidden elevated scheduled task, so no UAC prompt when you click), waits for `NVDisplay.ContainerLocalSystem` to report Running, then opens the panel.
 - Waits for `nvcplui.exe` to exit, then stops the services and sets them back to **Disabled**.
 - Hides its own entry with `LegacyDisable` while the panel is open, because NVIDIA registers its own entry as soon as the containers are running. The entry comes back when the services stop.
 - Safety net: an `NvcplOnDemand_Off` task also runs at logon, so a crash or shutdown with the panel open can never leave the services running.
-- Pulls the icon out of NVIDIA's own binaries automatically. Every icon it finds is saved to `%LOCALAPPDATA%\NvcplOnDemand\icon-candidates` so you can point `$IconSource` at your favourite one.
-- Includes a real uninstall that restores the exact service startup types you had **before** install (Disabled stays Disabled).
+- Pulls the icon out of `NVDisplay.Container.exe` (found through the service registration) and saves it as a local .ico, so driver updates cannot break it. Falls back to the Store app logo.
+- Includes a real uninstall that restores the exact service startup types you had **before** install (Disabled stays Disabled). Reinstalling keeps that original snapshot.
 
 ## Requirements
 
